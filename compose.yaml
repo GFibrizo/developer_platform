@@ -1,0 +1,139 @@
+name: developer-platform-local
+x-backend: &backend
+  build: ./backend
+  image: developer-platform-local-backend
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://workspace@db/workspace
+    PGPASSWORD: "${PLATFORM_DB_PASSWORD:-}"
+    PLATFORM_MODE: local
+  depends_on:
+    db: { condition: service_healthy }
+  networks: [control]
+
+x-sample: &sample
+  networks: [workload]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',8080),1)"]
+    interval: 3s
+    timeout: 2s
+    retries: 15
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: workspace, POSTGRES_PASSWORD: "${PLATFORM_DB_PASSWORD:-}" }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [control]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "workspace"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  migrate:
+    <<: *backend
+    environment:
+      <<: *env
+      APP41_DIGEST: ${APP41_DIGEST:-}
+      APP42_DIGEST: ${APP42_DIGEST:-}
+    command: sh -c 'alembic upgrade head && python -m developer_platform.seed'
+  api:
+    <<: *backend
+    environment:
+      <<: *env
+      APP_PORT: ${APP_PORT:-8090}
+    command: uvicorn developer_platform.local_api:app --host 0.0.0.0 --port 8000 --no-access-log
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/healthz')"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  worker:
+    <<: *backend
+    command: python -m developer_platform.worker
+    networks: [control, workload]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      proxy: { condition: service_healthy }
+      app41: { condition: service_healthy }
+      app42: { condition: service_healthy }
+      staging: { condition: service_healthy }
+  portal:
+    build: ./frontend
+    environment: { PLATFORM_MODE: local }
+    networks: [control]
+    ports: ["127.0.0.1:${PORTAL_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok ? 0 : 1))"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  app41:
+    <<: *sample
+    image: "${COMPOSE_PROJECT_NAME}-app41:local"
+    build: { context: ./local, args: { RELEASE: "41" } }
+    environment: { SETTINGS: prod-12, IMAGE_DIGEST: "${APP41_DIGEST:-}" }
+  app42:
+    <<: *sample
+    image: "${COMPOSE_PROJECT_NAME}-app42:local"
+    build: { context: ./local, args: { RELEASE: "42" } }
+    environment: { SETTINGS: prod-13, IMAGE_DIGEST: "${APP42_DIGEST:-}" }
+    volumes: ["dependency:/data"]
+  staging:
+    <<: *sample
+    image: "${COMPOSE_PROJECT_NAME}-app42:local"
+    pull_policy: never
+    environment: { RELEASE: "57", SETTINGS: stage-18, IMAGE_DIGEST: "${APP42_DIGEST:-}" }
+  proxy:
+    <<: *sample
+    build: ./local
+    volumes: ["route:/data"]
+    ports: ["127.0.0.1:${ROUTE_PORT:-8088}:8081"]
+  registry:
+    image: registry:2
+    networks: [workload]
+    volumes: ["registry:/var/lib/registry"]
+  runner:
+    build: ./runner
+    networks: [control, workload]
+    depends_on: [registry]
+    volumes: ["gitapps:/data"]
+    ports: ["127.0.0.1:${APP_PORT:-8090}:8090"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('localhost',7070),1)"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  test-db:
+    profiles: [test]
+    image: postgres:17-alpine
+    networks: [control]
+    environment: { POSTGRES_USER: workspace, POSTGRES_PASSWORD: "${PLATFORM_DB_PASSWORD:-}", POSTGRES_DB: workspace_test }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "workspace"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  test:
+    <<: *backend
+    profiles: [test]
+    depends_on:
+      test-db: { condition: service_healthy }
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql+psycopg://workspace@test-db/workspace_test
+    command: sh -c 'alembic upgrade head && python -m unittest discover -s tests -v'
+networks:
+  control:
+  workload:
+volumes:
+  gitapps:
+  pgdata:
+  dependency:
+  route:
+  registry:

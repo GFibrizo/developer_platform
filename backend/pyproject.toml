@@ -1,0 +1,12 @@
+[project]
+name = "developer-platform"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["fastapi>=0.168,<1", "uvicorn>=0.34,<1", "SQLAlchemy>=2.0,<2.1", "psycopg[binary]>=3.2,<4", "alembic>=1.14,<2"]
+
+[project.optional-dependencies]
+aws = ["boto3==1.45.2", "botocore==1.45.2"]
+test = ["httpx2>=2,<3"]
+
+[tool.setuptools.packages.find]
+include = ["developer_platform*"]

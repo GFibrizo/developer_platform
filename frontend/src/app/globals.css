@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8f9fc;
+  --foreground: #1c1c2b;
+  --card: #fff;
+  --primary: #6446d7;
+  --primary-foreground: #fff;
+  --muted: #f2f3f8;
+  --muted-foreground: #636679;
+  --border: #e2e4ec;
+  --ok: #08785c;
+  --accent: #f0ecff;
+  --destructive: #bf412e;
+  --ring: #896de8;
+}
+.dark {
+  color-scheme: dark;
+  --background: #101117;
+  --foreground: #f2f2f8;
+  --card: #191b24;
+  --primary: #ad98ff;
+  --primary-foreground: #191331;
+  --muted: #242635;
+  --muted-foreground: #acb0c4;
+  --border: #303341;
+  --ok: #5edcb5;
+  --accent: #30294d;
+  --destructive: #ff998c;
+  --ring: #a18afc;
+}
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--primary);
+  --color-ok: var(--ok);
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased text-sm;
+  }
+  button:not(:disabled),
+  [role="option"] {
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+@layer components {
+  .field {
+    @apply mt-1 block h-10 w-full min-w-0 rounded-lg border bg-card px-3 text-sm focus:outline-2 focus:outline-primary;
+  }
+  .surface {
+    @apply rounded-2xl border bg-card shadow-[0_2px_4px_#1b1c3204];
+  }
+  .eyebrow {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+  .tile {
+    background: linear-gradient(145deg, #896bff, #5033b8);
+    box-shadow:
+      inset 0 1px 2px #fff5,
+      0 4px 9px #4f36ce22;
+  }
+  .mono {
+    @apply font-mono text-xs tracking-tight;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium;
+  }
+}

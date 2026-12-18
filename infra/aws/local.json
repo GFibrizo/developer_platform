@@ -1,0 +1,10 @@
+{
+  "account": "000000000000",
+  "region": "us-east-1",
+  "identity_provider": "https://identity.example.invalid",
+  "github_installation": "fixture-fulfillment",
+  "owner": "platform-fixtures",
+  "budget_usd": 0,
+  "lifetime_minutes": 10,
+  "log_retention_days": 1
+}

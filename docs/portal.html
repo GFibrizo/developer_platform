@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>orders-api · Developer platform demo</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202134;--muted:#626779;--line:#e3e5ec;--violet:#5b45be;--pale:#f1efff;--green:#116748;--amber:#a04a19}
+body{margin:0;background:#fafbfc;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}button{cursor:pointer;background:white;border:1px solid var(--line);border-radius:9px;padding:8px 13px;font-weight:500}
+button:hover{background:var(--pale);border-color:#c4baf1}button:focus-visible{outline:3px solid #9e93e6;outline-offset:3px}
+.wrap{width:min(1100px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,.row,.cluster,.env,.event{display:flex;align-items:center;gap:12px}
+nav{min-height:68px;font-weight:550}.grow{flex:1;min-width:0}.dim,small{color:var(--muted)}small{font-size:13px}
+.brand{background:#28243d;border-radius:10px;padding:6px;color:#ede8ff}
+.pill{font-size:12px;padding:4px 9px;background:#f2f4f8;border-radius:20px;color:#555b6d;white-space:nowrap}
+.link{border:0;background:transparent;color:var(--violet);font-size:13px;padding:5px}
+.title{padding:40px 0 26px}.title h1{font-size:32px;line-height:1.25;letter-spacing:-1.3px;margin:0 0 5px}
+h2,h3,p{margin:0}h2{font-size:16px;letter-spacing:-.3px}h3{font-size:20px;line-height:1.35;letter-spacing:-.5px}
+.columns{display:grid;grid-template-columns:1.14fr 1fr;gap:22px;align-items:start}
+.panel,dialog{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 2px 4px #22294c05;padding:23px}
+.panel+.panel{margin-top:20px}
+.env{padding:19px 0;border-top:1px solid var(--line);margin-top:14px}
+.env+.env{margin:0;padding-bottom:0}
+.env b{font-weight:600}.state{color:var(--green);font-size:12px;font-weight:550;display:inline-flex;align-items:center;gap:6px}
+.state:before,.dot{content:"";display:inline-block;width:7px;height:7px;background:#21a379;border-radius:50%}
+code{font:12px ui-monospace,monospace;background:#f3f4f7;padding:3px 5px;border-radius:5px;white-space:nowrap}
+.event{width:100%;text-align:left;background:transparent;border:0;padding:13px 4px;gap:14px;position:relative}
+.event+.event{border-top:1px solid #f0f1f5;border-radius:0}
+.event small{display:block;font-weight:400}
+.event .dot{flex-shrink:0;margin-left:2px}.event.warn .dot{background:#d87938}.warn strong{color:var(--amber)}
+.event strong{display:block;font-weight:550}.event .dim{font-size:20px}.events{margin-top:8px}
+.summary{background:linear-gradient(148deg,#f1eeff 0,#fdfcff 34%,white 64%);border-color:#dcd7f2;padding:25px}
+.summary h2{color:var(--violet);display:flex;gap:9px;align-items:center}
+.outcome{padding:26px 0 18px}.outcome p{margin:12px 0 14px;font-size:15px;line-height:1.65}
+.cluster{flex-wrap:wrap;gap:8px}.evidence{font-size:12px;color:#51459b;border-color:#e4def9;background:#f6f4ff;padding:5px 9px}
+.primary{color:white;background:var(--violet);border-color:var(--violet)}.primary:hover{color:white;background:#4834ac}
+.actions{padding-top:16px;border-top:1px solid var(--line)}
+footer{padding:22px 0 30px;text-align:center;color:var(--muted);font-size:12px}
+dialog{width:min(460px,93%);color:inherit;padding:26px;box-shadow:0 28px 80px #10142a29}
+dialog::backdrop{background:#17162d55;backdrop-filter:blur(3px)}
+dialog h3{margin:12px 0}dialog p{margin:14px 0 20px}dialog .cluster{justify-content:flex-end}
+dl{margin:20px 0}dl div{display:flex;justify-content:space-between;padding:10px 0;gap:12px;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+select{font:inherit;color:inherit;background:white;border:1px solid #d0cce4;border-radius:8px;padding:9px;max-width:100%}
+#strategy-dialog{width:min(560px,94%);padding:24px}
+#strategy-dialog .cluster{justify-content:flex-start}
+#strategy-dialog label,#strategy-choice label{display:grid;gap:6px;font-weight:550}
+#strategy-choice{margin:16px 0;padding:14px;border-radius:10px;background:#f7f6ff}
+#strategy-choice small{display:block;margin-top:8px}
+#strategy-dialog p{margin:10px 0 16px}
+#strategy-dialog .bar{height:14px;display:flex;justify-content:flex-end;border-radius:4px;background:#4e7496;overflow:hidden}
+#strategy-dialog .bar.offline{background:repeating-linear-gradient(125deg,#e9ebef 0 6px,#f5f6f9 6px 12px)}
+#portion{background:#8953d3}
+#traffic-labels{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px;font-weight:550}
+#traffic-labels span:last-child{color:var(--violet);text-align:right}
+#steps{margin:16px 0;display:flex;gap:6px;flex-wrap:wrap}
+#steps button{font-size:13px;padding:5px 9px}
+#steps button[aria-pressed=true]{background:#292641;color:white}
+#check-result{background:#f6f7fa;padding:13px;border-radius:10px}
+#strategy-dialog .foot{justify-content:flex-end;margin-top:16px}
+#strategy-dialog button:disabled{opacity:.5;cursor:default}
+#strategy-dialog .row{flex-wrap:wrap}
+@media(max-width:850px){.columns{grid-template-columns:1fr}.summary{grid-row:1}.wrap{width:min(93%,600px)}.title{padding:22px 0}.panel{padding:18px}.crumb{display:none}}
+@media(max-width:480px){.env{gap:6px;flex-wrap:wrap}.env .grow{flex-basis:57%}.env code{display:none}.title .pill{display:none}nav{gap:6px;font-size:13px}.brand{width:29px;height:29px}.state{font-size:12px}.title h1{font-size:27px}.actions button{font-size:13px}.summary .row small{font-size:12px}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Demo workspace">
+<svg class="brand" width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5z" fill="currentColor"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5" stroke="#b8acff" stroke-width="2" stroke-linejoin="round"/></svg>
+<span>Fulfillment</span><span class="crumb dim">/</span><span class="crumb">orders-api</span><div class="grow"></div>
+<span class="pill">Local demo</span><button class="link" id="reset">Reset demo</button>
+</nav></header>
+<main class="wrap">
+<div class="title row"><div class="grow"><h1>orders-api</h1><div class="dim">HTTP service · Fulfillment · main</div></div><span class="pill">Viewing as maintainer</span></div>
+<div class="columns">
+<section aria-label="Service details">
+<div class="panel">
+<div class="row"><h2 class="grow">Environments</h2><button class="link" id="explore">Explore rollouts</button></div>
+<div class="env"><div class="grow"><b>Production</b><br><small id="prod"></small></div><code id="sha"></code><span class="state">Healthy</span></div>
+<div class="env"><div class="grow"><b>Staging</b><br><small>Release 57 · 10:08</small></div><code>a9ce217</code><span class="state">Healthy</span></div>
+</div>
+<div class="panel"><div class="row"><h2 class="grow">Activity</h2><small>Today · UTC</small></div><div id="events" class="events"></div></div>
+</section>
+<aside class="panel summary" aria-label="Release summary">
+<div class="row"><h2 class="grow">Release summary</h2><small>Production</small></div>
+<div class="outcome" aria-live="polite"><h3 id="outcome"></h3><p id="details"></p><div class="cluster" id="sources"></div></div>
+<div class="cluster actions"><button id="compare">Compare changes</button><button id="review" class="primary"></button></div>
+</aside>
+</div>
+<footer>Interactive prototype · Sample releases and checks · All changes stay in this tab</footer>
+</main>
+<dialog id="detail" aria-labelledby="heading">
+<small>orders-api · <span id="context"></span></small><h3 id="heading"></h3>
+<div id="strategy-choice" hidden>
+  <label>Deployment strategy<select id="review-strategy"></select></label>
+  <small id="review-path"></small>
+  <button class="link" id="simulate">Preview rollout</button>
+</div>
+<dl id="facts"></dl><p id="note"></p><div class="cluster"><button id="close">Close</button><button id="confirm" class="primary">Confirm</button></div>
+</dialog>
+<dialog id="strategy-dialog" aria-labelledby="strategy-title">
+  <small>Rollout simulator · Sample values only</small>
+  <h3 id="strategy-title">How will this change reach users?</h3>
+  <div class="row">
+    <label class="grow">Strategy<select id="strategy"></select></label>
+    <span id="scope" class="pill"></span>
+  </div>
+  <p id="strategy-intro"></p>
+  <div id="traffic-labels"><span id="left-label"></span><span id="right-label"></span></div>
+  <div id="bar" class="bar" aria-hidden="true"><div id="portion"></div></div>
+  <div id="steps" role="group" aria-label="Select a planned checkpoint"></div>
+  <div class="cluster">
+    <label for="result">Check result</label>
+    <select id="result"><option value="pass">Healthy</option><option value="fail">Failed</option><option value="missing">Missing data</option></select>
+  </div>
+  <p id="check-result" role="status"></p>
+  <small id="plan-info"></small>
+  <div class="cluster foot"><button id="exit">Close</button><button id="next">Next step</button><button class="primary" id="select-strategy">Use in review</button></div>
+</dialog>
+<script src="rollouts.js"></script>
+<script>
+const el = id => document.getElementById(id)
+let phase = 0
+let checkpoint = 0
+let inReview = false
+const selected = el("review-strategy")
+const strategy = el("strategy")
+for(const key of Rollouts.keys){
+  const plan=Rollouts.plan(key)
+  strategy.add(new Option(plan.name,key))
+  if(plan.scope==="Production") selected.add(new Option(plan.name,key))
+}
+function updateReview(){
+  const plan=Rollouts.plan(selected.value)
+  el("review-path").textContent=plan.steps.join(" → ")+" · "+plan.description
+}
+function showCheckpoint(index){
+  checkpoint=index
+  const key=strategy.value
+  const signal=el("result").value
+  const result=Rollouts.view(key,index,signal)
+  el("left-label").textContent=result.left
+  el("right-label").textContent=result.right
+  el("bar").classList.toggle("offline",!result.available)
+  el("portion").style.width=result.portion+"%"
+  el("check-result").textContent=result.detail
+  el("next").textContent=result.complete?"Start over":"Next step"
+  el("next").disabled=!result.advance && !result.complete
+  for(const [i,button] of Array.from(el("steps").children).entries()){
+    button.setAttribute("aria-pressed",String(index===i))
+  }
+}
+function changeStrategy(){
+  const plan=Rollouts.plan(strategy.value)
+  el("scope").textContent=plan.scope
+  el("strategy-intro").textContent=plan.description
+  el("result").value="pass"
+  el("steps").replaceChildren()
+  plan.steps.forEach((label,i)=>{
+    const button=document.createElement("button")
+    button.textContent=label
+    button.onclick=()=>showCheckpoint(i)
+    el("steps").append(button)
+  })
+  el("select-strategy").hidden=!inReview || plan.scope!=="Production"
+  el("plan-info").textContent=plan.scope==="Production"
+    ?"Preview any checkpoint. The simulated result does not affect the app."
+    :"This operation is unavailable for an existing production release."
+  showCheckpoint(0)
+}
+function explore(key,fromReview=false){
+  inReview=fromReview
+  strategy.value=key
+  changeStrategy()
+  el("strategy-dialog").showModal()
+}
+el("explore").onclick=()=>explore(selected.value)
+el("simulate").onclick=()=>explore(selected.value,true)
+strategy.onchange=changeStrategy
+selected.onchange=updateReview
+el("exit").onclick=()=>el("strategy-dialog").close()
+el("result").onchange=()=>showCheckpoint(checkpoint)
+el("next").onclick=()=>showCheckpoint((checkpoint+1)%Rollouts.plan(strategy.value).steps.length)
+el("select-strategy").onclick=()=>{
+  if(!inReview || Rollouts.plan(strategy.value).scope!=="Production")return
+  selected.value=strategy.value
+  updateReview()
+  el("strategy-dialog").close()
+}
+const samples = [
+  ["Release 41 · 09:30","8d03c31","Review retry","Candidate 42 rejected","Candidate 42 returned HTTP 503 on /healthz. Production stayed healthy on release 41. The probe alone can’t tell us the root cause."],
+  ["Release 42 · 10:22","a9ce217","Review rollback","Retry verified","Release 42 passed the fresh health check and is serving production. The request timeout changed from 3 to 5 seconds."],
+  ["Release 41 · 10:27","8d03c31","Review new deployment","Rollback verified","Production is back on release 41. The image and the 3-second timeout were restored. Staging is still on release 57."]
+]
+const records = {
+  fail:["10:14","Candidate 42 rejected","Production · Health check returned 503","Production",[["Candidate","Release 42 · a9ce217"],["Probe","GET /healthz"],["Response","HTTP 503"],["Normal traffic","0% to candidate"]],"The candidate failed before the traffic switch. Inspect the service logs to determine the cause."],
+  route:["10:15","Release 41 still live","Production · Stable route verified","Production",[["Live release","41 · 8d03c31"],["Traffic","100%"],["Stable probe","HTTP 200"]],"The stable endpoint continued serving release 41 after the candidate failed."],
+  stage:["10:08","Release 57 verified","Staging · Build passed","Staging",[["Commit","a9ce217"],["Image digest","sha256:b73e…"],["Health check","HTTP 200"]],"Staging and production use separate settings. Passing in staging does not prove the production candidate is healthy."],
+  retry:["10:22","Release 42 live","Production · Fresh check passed","Production",[["Probe","GET /healthz · HTTP 200"],["Live release","42 · a9ce217"],["Traffic","100%"],["Settings","prod-13"]],"The demo simulates a recovered dependency and a successful retry. The stable endpoint is healthy."],
+  back:["10:27","Release 41 restored","Production · Rollback verified","Production",[["Live release","41 · 8d03c31"],["Traffic","100%"],["Settings","prod-12"],["Stable probe","HTTP 200"]],"Production uses the previous image and settings. This operation did not change stored data."],
+  again:["10:35","Release 43 live","Production · New deployment verified","Production",[["Live release","43 · a9ce217"],["Traffic","100%"],["Settings","prod-13"],["Stable probe","HTTP 200"]],"The reviewed staging image was deployed again with a new production release number."]
+}
+samples.push(["Release 43 · 10:35","a9ce217","Review rollback","Release 43 verified","Production is healthy on release 43. It uses the same verified image as staging release 57 with production settings version 13."])
+const histories = [["route","fail","stage"],["retry","route","fail","stage"],["back","retry","fail","stage"],["again","back","retry","fail","stage"]]
+function showDialog(context, heading, pairs, note, action) {
+  el("strategy-choice").hidden=true
+  el("context").textContent=context
+  el("heading").textContent=heading
+  el("facts").replaceChildren()
+  for(const [key,value] of pairs){
+    const div=document.createElement("div")
+    for(const [tag,text] of [["dt",key],["dd",value]]){
+      const item=document.createElement(tag)
+      item.textContent=text
+      div.append(item)
+    }
+    el("facts").append(div)
+  }
+  el("note").textContent=note
+  el("close").textContent=action?"Cancel":"Close"
+  el("confirm").hidden=!action
+  el("confirm").textContent=action||""
+  if(!el("detail").open)el("detail").showModal()
+}
+function evidence(id){
+  const [time,heading,,context,pairs,note]=records[id]
+  showDialog(context+" · "+time+" UTC",heading,pairs,note)
+}
+function renderSummary(title,detail,ids){
+  el("outcome").textContent=title
+  el("details").textContent=detail
+  el("sources").replaceChildren()
+  for(const id of ids){
+    const button=document.createElement("button")
+    button.className="evidence"
+    button.textContent=records[id][0]+" · "+({fail:"Failed probe",route:"Traffic",stage:"Staging check",retry:"Retry verified",back:"Restore verified",again:"Traffic"})[id]
+    button.onclick=()=>evidence(id)
+    el("sources").append(button)
+  }
+}
+function render(){
+  const [live,sha,action,title,detail]=samples[phase]
+  el("prod").textContent=live
+  el("sha").textContent=sha
+  el("review").textContent=action
+  el("events").replaceChildren()
+  for(const id of histories[phase]){
+    const [time,label,info]=records[id]
+    const b=document.createElement("button")
+    b.className="event"+(id==="fail"?" warn":"")
+    b.innerHTML='<span class="dot"></span><span class="grow"><strong>'+label+'</strong><small>'+info+'</small></span><small>'+time+'</small><span aria-hidden="true" class="dim">›</span>'
+    b.onclick=()=>evidence(id)
+    el("events").append(b)
+  }
+  renderSummary(title,detail,phase===0?["fail","route"]:[histories[phase][0],"stage"])
+}
+function review(confirmable){
+  const back=phase===1||phase===3
+  const target=back?"41":phase===0?"42":"43"
+  const verb=back?"Restore":phase===0?"Retry":"Deploy"
+  showDialog("Production · Local demo",confirmable?verb+" release "+target+"?":"Compare production changes",[
+    ["Release",samples[phase][0].split(" ")[1]+" → "+target],
+    ["Commit",back?"a9ce217 → 8d03c31":"8d03c31 → a9ce217"],
+    ["Image",back?"b73e… → 1cc2…":"1cc2… → b73e…"],
+    ["Settings",back?"prod-13 → prod-12":"prod-12 → prod-13"],
+    ["Request timeout",back?"5 s → 3 s":"3 s → 5 s"],
+    ["Database secret","Version 7 · unchanged"]
+  ],back?"Restore through a verified Blue-Green switch. Database writes cannot be undone here.":"This demo simulates all checks passing. Release 41 remains the recovery point.",confirmable?verb+" in demo":null)
+  if(confirmable && !back){
+    el("strategy-choice").hidden=false
+    updateReview()
+    el("detail").scrollTop=0
+  }
+}
+el("close").onclick=()=>el("detail").close()
+el("confirm").onclick=()=>{
+  el("detail").close()
+  if(phase===0 || phase===2){
+    const record=phase===0?records.retry:records.again
+    const plan=Rollouts.plan(selected.value)
+    record[2]="Production · "+plan.name+" verified"
+    record[4]=[...record[4].filter(([name])=>name!=="Strategy"),["Strategy",plan.name]]
+  }
+  phase=[1,2,3,2][phase]
+  render()
+}
+el("compare").onclick=()=>review(false)
+el("review").onclick=()=>review(true)
+el("reset").onclick=()=>{phase=0;selected.value="canary";render()}
+render()
+</script>
+</body></html>

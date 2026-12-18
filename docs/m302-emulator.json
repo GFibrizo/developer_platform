@@ -1,0 +1,228 @@
+{
+  "emulator": "1.0.1289",
+  "boto3": "1.45.2",
+  "botocore": "1.45.2",
+  "region": "us-east-1",
+  "alb": "arn:aws:elasticloadbalancing:us-east-1:000000000000:loadbalancer/app/m302/3ec16c453484446a",
+  "restricted_to": "sg-0000000000000009b",
+  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "settings": [
+    "prod-13",
+    "prod-14"
+  ],
+  "tasks": [
+    "arn:aws:ecs:us-east-1:000000000000:task-definition/m302:1",
+    "arn:aws:ecs:us-east-1:000000000000:task-definition/m302:2"
+  ],
+  "services": [
+    {
+      "service": "arn:aws:ecs:us-east-1:000000000000:service/m302/blue-green",
+      "deployments": [
+        {
+          "operation": "create",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/blue-green/EC9Rzo1nbzoO2YPvehasL",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/blue-green/0000000000000000001",
+          "status": "SUCCESSFUL",
+          "hooks": []
+        },
+        {
+          "operation": "timeout",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/blue-green/EC9Rzo1nbzoO2YPvehasM",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/blue-green/0000000000000000002",
+          "stage": "PRE_PRODUCTION_TRAFFIC_SHIFT",
+          "pause_id": "ecs-pause-00000001-0000-0000-0000-000000000001",
+          "expires": "2026-12-17T02:34:29.353000+00:00",
+          "ordinary_at_pause": "blue",
+          "test_at_pause": "green",
+          "status": "ROLLBACK_SUCCESSFUL",
+          "hooks": [
+            {
+              "id": "ecs-pause-00000001-0000-0000-0000-000000000001",
+              "status": "TIMED_OUT"
+            }
+          ],
+          "restored_revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/blue-green/0000000000000000001",
+          "restored_task": "arn:aws:ecs:us-east-1:000000000000:task-definition/m302:1"
+        }
+      ],
+      "control_desired": 0,
+      "control_running": 0,
+      "rules": [
+        "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/a7ba796159cf4ca7/0512906f630ed66b",
+        "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/cee0c516715ccd62/f187d6fc11c02c94"
+      ],
+      "controller": "ECS",
+      "binding": {
+        "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/blue-green-blue/5dae35a918f080e6",
+        "containerName": "main",
+        "containerPort": 8080,
+        "advancedConfiguration": {
+          "alternateTargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/blue-green-green/1b1e8366a4a2a0e3",
+          "productionListenerRule": "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/a7ba796159cf4ca7/0512906f630ed66b",
+          "testListenerRule": "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/cee0c516715ccd62/f187d6fc11c02c94",
+          "roleArn": "arn:aws:iam::000000000000:role/m302"
+        }
+      },
+      "configuration": {
+        "strategy": "BLUE_GREEN",
+        "bakeTimeInMinutes": 10,
+        "lifecycleHooks": [
+          {
+            "targetType": "PAUSE",
+            "lifecycleStages": [
+              "PRE_PRODUCTION_TRAFFIC_SHIFT"
+            ],
+            "timeoutConfiguration": {
+              "timeoutInMinutes": 1,
+              "action": "ROLLBACK"
+            }
+          }
+        ]
+      },
+      "desired": 4,
+      "running": 0,
+      "registered_targets": 0
+    },
+    {
+      "service": "arn:aws:ecs:us-east-1:000000000000:service/m302/canary",
+      "deployments": [
+        {
+          "operation": "create",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/canary/EC9Rzo1nbzoO2YPvehasN",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/canary/0000000000000000003",
+          "status": "SUCCESSFUL",
+          "hooks": []
+        },
+        {
+          "operation": "reject",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/canary/EC9Rzo1nbzoO2YPvehasO",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/canary/0000000000000000004",
+          "stage": "PRE_PRODUCTION_TRAFFIC_SHIFT",
+          "pause_id": "ecs-pause-00000002-0000-0000-0000-000000000002",
+          "expires": "2026-12-17T02:34:30.419000+00:00",
+          "ordinary_at_pause": "blue",
+          "test_at_pause": "green",
+          "status": "ROLLBACK_SUCCESSFUL",
+          "hooks": [
+            {
+              "id": "ecs-pause-00000002-0000-0000-0000-000000000002",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "restored_revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/canary/0000000000000000003",
+          "restored_task": "arn:aws:ecs:us-east-1:000000000000:task-definition/m302:1"
+        },
+        {
+          "operation": "continue",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/canary/EC9Rzo1nbzoO2YPvehasP",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/canary/0000000000000000005",
+          "stage": "PRE_PRODUCTION_TRAFFIC_SHIFT",
+          "pause_id": "ecs-pause-00000003-0000-0000-0000-000000000003",
+          "expires": "2026-12-17T02:34:31.467000+00:00",
+          "ordinary_at_pause": "blue",
+          "test_at_pause": "green",
+          "status": "SUCCESSFUL",
+          "hooks": [
+            {
+              "id": "ecs-pause-00000003-0000-0000-0000-000000000003",
+              "status": "SUCCEEDED"
+            }
+          ],
+          "requested_final_percent": 100.0,
+          "ordinary_after": {
+            "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/canary-blue/188210f08c28e6a2": 1
+          }
+        }
+      ],
+      "control_desired": 0,
+      "control_running": 0,
+      "rules": [
+        "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/a7ba796159cf4ca7/2e40b5c40b27a6d6",
+        "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/cee0c516715ccd62/3a82911c0dfc871d"
+      ],
+      "controller": "ECS",
+      "binding": {
+        "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/canary-blue/188210f08c28e6a2",
+        "containerName": "main",
+        "containerPort": 8080,
+        "advancedConfiguration": {
+          "alternateTargetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/canary-green/ed34b72478cd0b9b",
+          "productionListenerRule": "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/a7ba796159cf4ca7/2e40b5c40b27a6d6",
+          "testListenerRule": "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/cee0c516715ccd62/3a82911c0dfc871d",
+          "roleArn": "arn:aws:iam::000000000000:role/m302"
+        }
+      },
+      "configuration": {
+        "strategy": "CANARY",
+        "bakeTimeInMinutes": 10,
+        "canaryConfiguration": {
+          "canaryPercent": 5.0,
+          "canaryBakeTimeInMinutes": 10
+        },
+        "lifecycleHooks": [
+          {
+            "targetType": "PAUSE",
+            "lifecycleStages": [
+              "PRE_PRODUCTION_TRAFFIC_SHIFT"
+            ],
+            "timeoutConfiguration": {
+              "timeoutInMinutes": 1,
+              "action": "ROLLBACK"
+            }
+          }
+        ]
+      },
+      "desired": 4,
+      "running": 0,
+      "registered_targets": 0
+    },
+    {
+      "service": "arn:aws:ecs:us-east-1:000000000000:service/m302/rolling",
+      "deployments": [
+        {
+          "operation": "create",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/rolling/EC9Rzo1nbzoO2YPvehasQ",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/rolling/0000000000000000006",
+          "status": "SUCCESSFUL",
+          "hooks": []
+        },
+        {
+          "operation": "replace",
+          "arn": "arn:aws:ecs:us-east-1:000000000000:service-deployment/m302/rolling/EC9Rzo1nbzoO2YPvehasR",
+          "revision": "arn:aws:ecs:us-east-1:000000000000:service-revision/m302/rolling/0000000000000000007",
+          "status": "SUCCESSFUL",
+          "hooks": []
+        }
+      ],
+      "control_desired": 0,
+      "control_running": 0,
+      "rules": [
+        "arn:aws:elasticloadbalancing:us-east-1:000000000000:listener-rule/app/m302/3ec16c453484446a/a7ba796159cf4ca7/c342d9cfe462918c"
+      ],
+      "controller": "ECS",
+      "binding": {
+        "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/rolling-blue/af47824b247a5d48",
+        "containerName": "main",
+        "containerPort": 8080
+      },
+      "configuration": {
+        "strategy": "ROLLING",
+        "minimumHealthyPercent": 100,
+        "maximumPercent": 125
+      },
+      "desired": 4,
+      "running": 0,
+      "registered_targets": 0
+    }
+  ],
+  "blocked": {
+    "initial": "Initial requires a confirmed empty environment",
+    "blue-green": "Verify one healthy baseline and its recovery snapshot",
+    "blue-green-settings": "Verify one healthy baseline and its recovery snapshot",
+    "canary": "Verify distinct pause IDs for 0% and 5% on the same deployment",
+    "canary-settings": "Verify distinct pause IDs for 0% and 5% on the same deployment",
+    "canary-safe": "Canary-Safe requires fresh aligned request, error and p95 data by revision",
+    "rolling": "Verify one healthy baseline and its recovery snapshot",
+    "rolling-settings": "Verify one healthy baseline and its recovery snapshot"
+  }
+}

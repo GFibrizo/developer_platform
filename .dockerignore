@@ -1,0 +1,8 @@
+# The root build context is only used for the AWS emulator.
+**
+!infra/aws/*.py
+!infra/aws/local.json
+!infra/aws/requirements.txt
+!backend/developer_platform/runtime/aws.py
+!backend/developer_platform/delivery/*.py
+!backend/tests/test_ecs.py

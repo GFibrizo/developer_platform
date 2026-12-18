@@ -1,0 +1,46 @@
+name: Repository checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python scripts/version.py
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # The initial import targets an empty root commit with no version.
+          if [ "$(git rev-parse "$BASE^{tree}")" = "$(git mktree </dev/null)" ]; then
+            exit 0
+          fi
+          base=$(git show "$BASE:backend/pyproject.toml" | python -c 'import sys,tomllib; print(tomllib.load(sys.stdin.buffer)["project"]["version"])')
+          python scripts/version.py --base "$base"
+      - if: github.ref_type == 'tag'
+        run: |
+          python scripts/version.py --tag "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor HEAD origin/main
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install detect-secrets==1.5.0
+      - run: git ls-files -z | xargs -0 detect-secrets-hook --no-verify

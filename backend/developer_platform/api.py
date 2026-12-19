@@ -1,5 +1,6 @@
 """Composition root and HTTP boundary for one local, single-user demo."""
 
+import os
 from dataclasses import dataclass
 from threading import Lock
 
@@ -37,6 +38,8 @@ class Check(Command):
 
 
 def create_app() -> FastAPI:
+    if os.environ.get("PLATFORM_MODE") == "pilot":
+        raise RuntimeError("Local fixtures are disabled in pilot mode")
     api = FastAPI(title="Developer Platform · Local simulation", version=__version__)
     catalog = sample_app()
     releases = ReleaseBook(

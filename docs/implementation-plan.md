@@ -17,7 +17,7 @@
 
 **Scope change** — The MVP uses deployment evidence, release comparisons and explicit review controls. [AI assistance](deferred/ai.md) moves after the MVP. Its original M2 identifiers are reserved so existing references to AWS and pilot tasks remain valid. No AI work blocks either milestone.
 
-**Next work** — M3.03 passed. M3.01 and M3.02 passed their [local rehearsals](aws-emulator.md) and remain open for deferred AWS verification. Run `make test-aws` to repeat all three suites. M3.04 is next for local infrastructure work. Live provisioning depends on the sandbox and strategy checks. The uncoached M0.03 study and real M4.01 pilot measurements remain pending.
+**Next work** — M3.03 passed. M3.01 and M3.02 passed their [local rehearsals](aws-emulator.md) and remain open for deferred AWS verification. M3.04 has a [local infrastructure rehearsal](aws-emulator.md#m304-pilot-infrastructure). Run `make test-aws` and `make test-pilot-portal` to repeat the checks. Live provisioning still depends on the sandbox and strategy checks. The uncoached M0.03 study and real M4.01 pilot measurements remain pending.
 
 ### Using this backlog
 
@@ -151,6 +151,8 @@ Use one region and a disposable sandbox. The [AWS validation plan](testing.md#aw
   - Test success, denial, timeout and missing-resource responses with fixtures. Probe supported SDK calls using the [emulator isolation rules](testing.md#keep-local-testing-local) and record a versioned coverage table. Unsupported calls get a stub or sandbox test. A disconnected emulator must never redirect calls to AWS. Floci is optional if it closes a demonstrated ECS coverage gap.
 
 - [ ] **M3.04 · Provision the pilot infrastructure** — Platform · After M3.02
+  - **Local rehearsal** — [Emulator checks](../infra/aws/test_pilot.py) applied the definitions twice and preserved the database row, secret version and three service deployments. [PostgreSQL migration checks](../infra/aws/test_migrations.py) and the [portal smoke test](../infra/aws/check-portal.mjs) run separately. See the [observations and limits](aws-emulator.md#m304-pilot-infrastructure).
+  - **AWS verification deferred** — The emulator reported zero running tasks and zero registered targets. Verify actual private connectivity, images, TLS, task roles, migrations, healthy services, reapply and cleanup in an approved sandbox before closing this task.
   - Provision private networking, DNS, ingress, ECS on Fargate, ALB, RDS PostgreSQL, ECR, CodeBuild, Secrets Manager, CloudWatch and role bindings from versioned infrastructure definitions. Applying twice leaves the existing service and data intact. Deploy the portal, API and private worker, run migrations and demonstrate that only the worker can change runtime resources. Verify no demo endpoints, synthetic identities or local registry images are accepted.
 
 - [ ] **M3.05 · Integrate company OIDC and environment permissions** — Access and Portal · After M3.04

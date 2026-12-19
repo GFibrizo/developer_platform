@@ -35,10 +35,10 @@ def inventory(iam, ecs, logs):
     }
 
 
-def wait_stack(cf, deleting=False):
+def wait_stack(cf, deleting=False, *, stack=STACK):
     for _ in range(60):
         try:
-            result = cf.describe_stacks(StackName=STACK)["Stacks"][0]
+            result = cf.describe_stacks(StackName=stack)["Stacks"][0]
         except ClientError as exc:
             error = exc.response["Error"]
             if (
@@ -56,11 +56,11 @@ def wait_stack(cf, deleting=False):
     raise TimeoutError("CloudFormation did not reach the expected state")
 
 
-def permissions(iam, resources):
+def permissions(iam, resources, roles=ROLES):
     prefix = f"arn:aws:ecs:{REGION}:000000000000:"
     target = prefix + f"service/{STACK}/{SERVICE}"
     revision = prefix + f"task-definition/{STACK}-orders:1"
-    for role in ROLES:
+    for role in roles:
         name = resources[role]["Properties"]["RoleName"]
         arn = iam.get_role(RoleName=name)["Role"]["Arn"]
 
@@ -83,7 +83,11 @@ def permissions(iam, resources):
             )
             return result[0]["EvalDecision"]
 
-        expected = "allowed" if role == "Worker" else "explicitDeny"
+        expected = {
+            "Worker": "allowed",
+            "Portal": "explicitDeny",
+            "Api": "explicitDeny",
+        }.get(role, "implicitDeny")
         actual = decision(target, revision)
         require(actual == expected, f"{role} update returned {actual}")
         for result in (

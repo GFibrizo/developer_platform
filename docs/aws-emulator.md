@@ -4,17 +4,20 @@
 
 ## Run the local checks
 
-From the repository root, run `make test-aws` with Docker and Make. The first build downloads the Linux base image, Boto3 and the official AWS Emulator package. The three suites run in fresh containers, with up to two active at once. Allow up to 4 GiB of memory or run them individually. The tests leave the existing Compose workspace and its volumes alone.
+From the repository root, run `make test-aws` with Docker Compose, Make, OpenSSL and a locally cached `postgres:17-alpine` image. The first build downloads the Linux base image, Boto3 and the official AWS Emulator package. The four suites run in fresh containers, with up to two active at once. Allow up to 4 GiB of memory or run them individually. The tests leave the existing Compose workspace and its volumes alone.
 
 | Command | What it checks |
 | --- | --- |
 | `make test-aws-sandbox` | Apply the minimal stack, check settings and role decisions, delete the stack and compare inventories. |
 | `make test-aws-contracts` | Run the SDK fixtures and emulator probes. Stop the emulator while keeping a signed client alive and verify connection failure. |
 | `make test-aws-strategies` | Check the ECS eligibility policy and collect service, listener, hook and rollback observations. Allow at least one minute for the timeout. |
+| `make test-aws-pilot` | Apply the pilot twice in one emulator, then run the real Alembic migrations twice in a separate disposable PostgreSQL project. |
+| `make test-pilot-portal` | Build Next.js in pilot mode and test the HTTP boundary inside a container with only loopback. Run separately from `make test-aws`. |
+| `make aws-pilot-template` | Print the foundational pilot template. The workload template uses physical IDs and a generated secret version from the first stack. |
 | `make aws-sandbox-template` | Print the generated local CloudFormation JSON for inspection with Python 3.11 or later. No network calls. |
 | `make test` | Run the existing Python and PostgreSQL regression suite separately. |
 
-These tests have no host AWS credential mounts, Docker socket, host ports or external network. The [launcher](../infra/aws/emulator.py) checks that only loopback is up, clears AWS and proxy settings, disables metadata and telemetry, and uses the credentials and CA generated for this run. Boto3 receives an explicit `https://127.0.0.1:9297` endpoint, region and TLS bundle. The test has one attempt per call. The [Make targets](../Makefile) run non-root with a read-only filesystem, scratch space in memory and a ten-minute process deadline. A failed test exits nonzero. Repeating the command starts clean.
+The emulator containers have no host AWS credential mounts, Docker socket, host ports or external network. The [launcher](../infra/aws/emulator.py) checks that only loopback is up, clears AWS and proxy settings, disables metadata and telemetry, and uses the credentials and CA generated for this run. Boto3 receives an explicit `https://127.0.0.1:9297` endpoint, region and TLS bundle. The test has one attempt per call. The [Make targets](../Makefile) run non-root with a read-only filesystem, scratch space in memory and a ten-minute process deadline. A failed test exits nonzero. Repeating the command starts clean.
 
 The [image](../infra/aws/Dockerfile) pins the base digest and checks the Debian package SHA-256 for arm64 and amd64. Use the [AWS versioned package instructions](https://docs.aws.amazon.com/emulator/latest/userguide/versioning.html) for upgrades. Review the two checksums, package version, SDK pins, expected outcomes and this table together. The isolated SDK environment follows the [AWS Emulator setup](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html). The portal still uses its existing local runtime for real HTTP deployments.
 
@@ -89,3 +92,22 @@ Verified on 2026-12-16, macOS arm64 host and Linux arm64 containers. AWS Emulato
 | Botocore fixtures | `DescribeServices` | Valid response, wrong service, malformed response, denial, missing cluster or service, server failure, read timeout and unsupported HTTP 501. |
 
 No observed emulator call in this matrix returned 501. The unsupported case is an injected fixture. If an operation stops working, keep the red test visible until a fixture or explicit sandbox check covers the gap. The contract container discards its separate in-memory state on exit. It cannot prove task startup, image pulls, live traffic percentages, actual hook behavior, deployment rollback or real IAM enforcement. The [M3.02 report](#m302-strategy-prerequisites) separates control-plane observations from the remaining live drills.
+
+## M3.04 pilot infrastructure
+
+**Local evidence** — On the M3.04 working tree based on `f009853`, AWS Emulator 1.0.1289 and Boto3/Botocore 1.45.2 accepted the two [stack definitions](../infra/aws/pilot_template.py). The [rehearsal](../infra/aws/pilot.py) extends M3.01 in a fresh container with the zero-budget account and a ten-minute deadline. A second apply 30 seconds later on the test clock checked the stored templates and reused both stacks. The test also rejects an expired rehearsal. A template change requires a fresh rehearsal. There is no automatic replacement path.
+
+| Area | Observed in the emulator |
+| --- | --- |
+| Reapply | All 46 CloudFormation resource IDs, three ECS deployment lists, the RDS instance ID and endpoint, a committed SQL row and the application secret version survived. |
+| Network | Two private subnets in different availability zones, no default internet route, five interface endpoints and an S3 gateway endpoint. Security group checks restrict HTTP to the client group, the portal and API to the internal ALB, and PostgreSQL to the API and worker. The worker has no inbound rule or listener. |
+| Ingress | A private Route 53 zone contains an ALB alias and an emulator-only database record. The host `platform.pilot.internal` serves the portal root and Next.js assets. The API rule rewrites `/api/v1/*` to `/v1/*`. Other paths default to 404. Only rule configuration was observed. |
+| Tasks and roles | One desired Fargate task per service, all without public IPs. The API and worker share a backend digest. The portal has a separate image and no database settings. IAM simulation allowed only the worker to update the scoped orders service with the matching task family. Only the backend execution role could retrieve the pinned application secret. No task, execution or build role could read the owner secret. |
+| Delivery | Three immutable ECR repositories, a private unprivileged CodeBuild project with one concurrent build and a five-minute timeout, one-day logs and an API target health alarm. The project has no source and intentionally fails if started. No build ran. Tests rejected local image references, tags, incorrect accounts and incorrect repositories. |
+
+**Provider limits and local checks**
+
+- The emulator lacks CloudFormation handlers for the RDS subnet group and DNS records and rejected listener transforms in the template. The rehearsal uses the isolated RDS, Route 53 and ELBv2 clients for those operations and checks the saved configuration.
+- The emulated PostgreSQL wire endpoint supports simple SQL over TLS on a generated loopback port. It rejected SQLAlchemy's isolation-level query and PostgreSQL schema creation. The [migration check](../infra/aws/test_migrations.py) uses [PostgreSQL 17](../infra/aws/pilot-postgres.yaml) on a separate internal Docker network. It runs Alembic against an empty database and again with an existing target, then exercises the API and worker with a restricted login. It creates no fixture users. The emulator and database containers discard their state on exit. This does not test cloud deletion.
+- Until M3.05, the [pilot API](../backend/developer_platform/pilot.py) exposes only database readiness and refuses local actor headers. The worker projects committed outbox events without starting the fixture deployment loop. The portal explains that access is closed. Build it with `--build-arg PLATFORM_MODE=pilot` to omit the local proxy. The [portal test](../infra/aws/check-portal.mjs) verifies the app and demo URLs return 404.
+- **Live checks remain open.** The image digests are fixtures. ECS reported zero running tasks and the ALB reported no targets. The HTTP listener, loopback database address and generated credentials belong only to this rehearsal. Real private DNS, TLS, image pulls, migration execution on RDS, task startup and role enforcement, network reachability, traffic, alarms and teardown need separate sandbox evidence. Do not use these fixtures to provision AWS.

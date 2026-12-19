@@ -26,7 +26,7 @@ Run `make test` for the PostgreSQL suite. For browser tests, run `make bootstrap
 
 ## Test AWS integration locally
 
-Run `make test-aws` to check the sandbox template, SDK contracts and [ECS strategy prerequisites](docs/aws-emulator.md#m302-strategy-prerequisites). Docker runs three isolated AWS Emulator suites, up to two at a time. Use `make test-aws-strategies` for just the strategy checks, including a one-minute timeout. The tests need no AWS account, credentials or running portal. See the [sandbox record and operation coverage](docs/aws-emulator.md) for individual commands and remaining cloud checks.
+Run `make test-aws` for the sandbox, SDK contracts, [ECS strategy checks](docs/aws-emulator.md#m302-strategy-prerequisites) and [pilot infrastructure rehearsal](docs/aws-emulator.md#m304-pilot-infrastructure). The pilot checks need Docker Compose, OpenSSL and a cached `postgres:17-alpine` image. Run `make test-aws-pilot` for just the infrastructure and migrations, and `make test-pilot-portal` for the separate portal build. No AWS account, profile or running workspace is needed.
 
 ## Run the optional in-memory simulator
 

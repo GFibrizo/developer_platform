@@ -1,0 +1,30 @@
+# SQL compatibility check only. No AWS SDK, published ports or persistent data.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: platform_owner
+      POSTGRES_DB: platform
+      POSTGRES_PASSWORD: ${PILOT_PASSWORD:?temporary password required}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "platform_owner", "-d", "platform"]
+      interval: 1s
+      timeout: 2s
+      retries: 15
+  checks:
+    image: ${AWS_TEST_IMAGE:?local test image required}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PLATFORM_MODE: pilot
+      DATABASE_URL: postgresql+psycopg://platform_owner@db/platform
+      PGPASSWORD: ${PILOT_PASSWORD:?temporary password required}
+    command: ["-m", "unittest", "-v", "test_migrations"]
+networks:
+  default:
+    internal: true

@@ -12,6 +12,7 @@ make bootstrap
 make test-demo
 make test-live
 make test-aws
+make test-pilot-portal
 ```
 
 After changing a FastAPI contract, regenerate the portal types from the repository root and review the changes.

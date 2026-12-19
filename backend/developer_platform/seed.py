@@ -5,6 +5,8 @@ from .local import TARGET
 
 
 def seed(u):
+    if os.environ.get("PLATFORM_MODE") == "pilot":
+        raise RuntimeError("Local fixtures are disabled in pilot mode")
     for number in (41, 42):
         digest = os.environ.get(f"APP{number}_DIGEST")
         if digest:

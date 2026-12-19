@@ -1,6 +1,7 @@
 """A single tick can be run independently. Durable state always lives outside this process."""
 
 import logging
+import os
 import time
 
 from sqlalchemy.exc import OperationalError
@@ -107,6 +108,8 @@ def tick(runtime, after_shift=None):
 
 
 def main():
+    if os.environ.get("PLATFORM_MODE") == "pilot":
+        raise RuntimeError("Local fixtures are disabled in pilot mode")
     from threading import Thread
 
     from .build_worker import main as builds

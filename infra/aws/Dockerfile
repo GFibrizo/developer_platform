@@ -16,12 +16,20 @@ RUN python -c "import urllib.request; urllib.request.urlretrieve('https://downlo
     esac && echo "$sum  /emulator.deb" | sha256sum -c - && \
     dpkg-deb -x /emulator.deb /stage && rm /emulator.deb
 
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS backend-deps
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY backend/requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
 FROM sdk AS emulator
 COPY --from=package /stage/opt/aws-emulator /opt/aws-emulator
 ENV PATH="/opt/aws-emulator/bin:${PATH}"
 RUN aws-emulator --version
-COPY infra/aws/*.py infra/aws/local.json ./
-COPY backend/developer_platform/runtime/aws.py backend/developer_platform/runtime/
-COPY backend/developer_platform/delivery/domain.py backend/developer_platform/delivery/policy.py backend/developer_platform/delivery/ecs.py backend/developer_platform/delivery/
+COPY --from=backend-deps /usr/local/lib/python3.13/site-packages/ /usr/local/lib/python3.13/site-packages/
+COPY backend/developer_platform/ backend/developer_platform/
+COPY backend/alembic.ini backend/
+COPY backend/migrations/ backend/migrations/
 COPY backend/tests/test_ecs.py ./
+COPY infra/aws/*.py infra/aws/local.json ./
 ENTRYPOINT ["timeout", "--kill-after=5s", "600s", "python"]

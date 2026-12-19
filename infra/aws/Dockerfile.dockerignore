@@ -6,11 +6,10 @@
 !infra/aws/local.json
 !backend/
 !backend/developer_platform/
-!backend/developer_platform/runtime/
-!backend/developer_platform/runtime/aws.py
-!backend/developer_platform/delivery/
-!backend/developer_platform/delivery/domain.py
-!backend/developer_platform/delivery/policy.py
-!backend/developer_platform/delivery/ecs.py
+!backend/developer_platform/**/*.py
+!backend/requirements-dev.txt
+!backend/alembic.ini
+!backend/migrations/**/*.py
+**/__pycache__/
 !backend/tests/
 !backend/tests/test_ecs.py
